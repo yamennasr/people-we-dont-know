@@ -216,6 +216,152 @@ thisMonthButton.addEventListener("click", () => {
 
 renderCalendar();
 
+const birthdayPopup = document.querySelector("#birthday-popup");
+const birthdayPopupTitle = document.querySelector("#birthday-popup-title");
+const birthdayPopupGif = document.querySelector("#birthday-popup-gif");
+const birthdayGifStatus = document.querySelector("#birthday-gif-status");
+const birthdaySongButton = document.querySelector("#birthday-song-button");
+const birthdaySongStatus = document.querySelector("#birthday-song-status");
+const closeBirthdayPopupButton = document.querySelector("#close-birthday-popup");
+const doneBirthdayPopupButton = document.querySelector("#birthday-popup-done");
+const birthdayGifUrls = [
+    "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif",
+    "https://media.giphy.com/media/feio2yIUMtdqWjRiaF/giphy.gif",
+    "https://media.giphy.com/media/3o6MbhgBx0MaN0nOr6/giphy.gif",
+    "https://media.giphy.com/media/26tOZ42Mg6pbTUPHW/giphy.gif",
+    "https://media.giphy.com/media/g5R9dok94mrIvplmZd/giphy.gif",
+];
+const birthdaySongNotes = [
+    [392, 0.35], [392, 0.35], [440, 0.7], [392, 0.7], [523, 0.7], [494, 1.4],
+    [392, 0.35], [392, 0.35], [440, 0.7], [392, 0.7], [587, 0.7], [523, 1.4],
+    [392, 0.35], [392, 0.35], [784, 0.7], [659, 0.7], [523, 0.7], [494, 0.7], [440, 1.4],
+    [698, 0.35], [698, 0.35], [659, 0.7], [523, 0.7], [587, 0.7], [523, 1.4],
+];
+let lastCelebratedDate = "";
+let birthdayAudioContext;
+let activeBirthdayOscillators = [];
+let birthdaySongTimer;
+let birthdaySongStarting = false;
+
+function stopBirthdaySong() {
+    window.clearTimeout(birthdaySongTimer);
+    for (const oscillator of activeBirthdayOscillators) {
+        oscillator.stop();
+    }
+    activeBirthdayOscillators = [];
+    birthdaySongButton.textContent = "Play birthday song";
+}
+
+async function playBirthdaySong() {
+    if (birthdaySongStarting) return;
+    birthdaySongStarting = true;
+    birthdaySongButton.disabled = true;
+
+    try {
+        const AudioContextConstructor = window.AudioContext;
+        if (!AudioContextConstructor) {
+            birthdaySongStatus.textContent = "Your browser does not support the birthday song.";
+            return;
+        }
+
+        birthdayAudioContext ??= new AudioContextConstructor();
+        await birthdayAudioContext.resume();
+        if (!birthdayPopup.open) return;
+        if (birthdayAudioContext.state !== "running") {
+            birthdaySongStatus.textContent = "Tap Play birthday song to hear it.";
+            return;
+        }
+
+        const startTime = birthdayAudioContext.currentTime + 0.05;
+        let noteStart = startTime;
+        for (const [frequency, duration] of birthdaySongNotes) {
+            const oscillator = birthdayAudioContext.createOscillator();
+            const volume = birthdayAudioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.value = frequency;
+            volume.gain.setValueAtTime(0.0001, noteStart);
+            volume.gain.exponentialRampToValueAtTime(0.16, noteStart + 0.025);
+            volume.gain.exponentialRampToValueAtTime(0.0001, noteStart + duration - 0.025);
+            oscillator.connect(volume);
+            volume.connect(birthdayAudioContext.destination);
+            oscillator.start(noteStart);
+            oscillator.stop(noteStart + duration);
+            oscillator.addEventListener("ended", () => {
+                activeBirthdayOscillators = activeBirthdayOscillators.filter((active) => active !== oscillator);
+            }, { once: true });
+            activeBirthdayOscillators.push(oscillator);
+            noteStart += duration;
+        }
+
+        birthdaySongStatus.textContent = "The birthday song is playing!";
+        birthdaySongButton.textContent = "Stop birthday song";
+        birthdaySongTimer = window.setTimeout(stopBirthdaySong, (noteStart - startTime) * 1000);
+    } finally {
+        birthdaySongStarting = false;
+        birthdaySongButton.disabled = false;
+    }
+}
+
+function showBirthdayPopup() {
+    const now = new Date();
+    const dateKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    if (dateKey === lastCelebratedDate) return;
+
+    const birthdayFriends = birthdays.filter(
+        (birthday) => birthday.month === now.getMonth() && birthday.day === now.getDate(),
+    );
+    if (!birthdayFriends.length) return;
+
+    lastCelebratedDate = dateKey;
+    birthdayPopupTitle.textContent = `Happy birthday, ${birthdayFriends.map((friend) => friend.name).join(" & ")}!`;
+    birthdaySongStatus.textContent = "Starting the birthday song…";
+
+    const firstGifIndex = Math.floor(Math.random() * birthdayGifUrls.length);
+    let gifAttempt = 0;
+    birthdayPopupGif.onerror = () => {
+        gifAttempt += 1;
+        if (gifAttempt < birthdayGifUrls.length) {
+            birthdayPopupGif.src = birthdayGifUrls[(firstGifIndex + gifAttempt) % birthdayGifUrls.length];
+        } else {
+            birthdayPopupGif.hidden = true;
+            birthdayGifStatus.hidden = false;
+            birthdayGifStatus.textContent = "Couldn't load a birthday GIF.";
+        }
+    };
+    birthdayPopupGif.hidden = false;
+    birthdayGifStatus.hidden = true;
+    birthdayPopupGif.src = birthdayGifUrls[firstGifIndex];
+    birthdayPopup.showModal();
+    playBirthdaySong().catch((error) => {
+        birthdaySongStatus.textContent = "Autoplay was blocked. Tap Play birthday song to hear it.";
+        console.error("Could not start the birthday song automatically.", error);
+    });
+}
+
+birthdaySongButton.addEventListener("click", () => {
+    if (activeBirthdayOscillators.length) {
+        stopBirthdaySong();
+        birthdaySongStatus.textContent = "The birthday song was stopped.";
+        return;
+    }
+    playBirthdaySong().catch((error) => {
+        birthdaySongStatus.textContent = "The birthday song could not be played.";
+        console.error("Could not play the birthday song.", error);
+    });
+});
+
+function closeBirthdayPopup() {
+    stopBirthdaySong();
+    birthdayPopup.close();
+}
+
+closeBirthdayPopupButton.addEventListener("click", closeBirthdayPopup);
+doneBirthdayPopupButton.addEventListener("click", closeBirthdayPopup);
+birthdayPopup.addEventListener("close", stopBirthdaySong);
+
+showBirthdayPopup();
+window.setInterval(showBirthdayPopup, 30_000);
+
 const currentTime = document.querySelector("#current-time");
 const currentDate = document.querySelector("#current-date");
 const weatherStatus = document.querySelector("#weather-status");

@@ -229,6 +229,140 @@ main {
     background: rgb(15 19 25 / 94%);
 }
 
+.birthday-popup {
+    position: fixed;
+    inset: 50% auto auto 50%;
+    width: min(440px, calc(100vw - 32px));
+    max-width: none;
+    max-height: min(90vh, 720px);
+    margin: 0;
+    padding: 32px 24px 24px;
+    overflow: auto;
+    border: 1px solid rgb(255 255 255 / 70%);
+    border-radius: 24px;
+    background: linear-gradient(145deg, #fff8df, #f1f8e9 55%, #e8f1ff);
+    color: #272e38;
+    text-align: center;
+    box-shadow: 0 24px 80px rgb(15 19 25 / 28%);
+    transform: translate(-50%, -50%);
+}
+
+.birthday-popup[open] {
+    animation: birthday-popup-appear 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.birthday-popup::backdrop {
+    background: rgb(15 19 25 / 72%);
+    backdrop-filter: blur(5px);
+}
+
+.birthday-popup-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(39 46 56 / 8%);
+    color: #272e38;
+    cursor: pointer;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.birthday-popup-confetti {
+    margin-bottom: 4px;
+    font-size: 1.8rem;
+}
+
+.birthday-popup-title {
+    margin-bottom: 16px;
+    color: #52633e;
+    font-size: clamp(1.7rem, 7vw, 2.25rem);
+    font-weight: 750;
+    animation: birthday-title-bounce 1.2s ease-in-out infinite alternate;
+}
+
+.birthday-popup-gif {
+    display: block;
+    width: min(100%, 340px);
+    max-height: 230px;
+    margin: 0 auto 12px;
+    border-radius: 16px;
+    object-fit: cover;
+    box-shadow: 0 10px 24px rgb(39 46 56 / 14%);
+}
+
+.birthday-song-status {
+    min-height: 1.4em;
+    margin: 0 0 14px;
+    color: #526170;
+    font-size: 0.9rem;
+}
+
+.birthday-popup-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.birthday-song-button,
+.birthday-popup-done {
+    min-height: 42px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #e8f1df;
+    color: #405333;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+}
+
+.birthday-popup-done {
+    background: #78995c;
+    color: #fff;
+}
+
+.birthday-popup-close:focus-visible,
+.birthday-song-button:focus-visible,
+.birthday-popup-done:focus-visible {
+    outline: 3px solid #52633e;
+    outline-offset: 3px;
+}
+
+@keyframes birthday-popup-appear {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -46%) scale(0.92);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+@keyframes birthday-title-bounce {
+    from {
+        transform: scale(1);
+    }
+
+    to {
+        transform: scale(1.045);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .birthday-popup[open],
+    .birthday-popup-title {
+        animation: none;
+    }
+}
+
 .photo-viewer-content {
     display: grid;
     width: 100%;
